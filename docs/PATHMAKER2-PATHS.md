@@ -215,16 +215,16 @@ Spin up shooter, forward 11 inches, shoot, park while avoiding collision with hi
 
 ```java
 public static Route close() {
-    FieldPose s = CLOSE_START;
+    FieldPose s = CLOSE_START;                  // heading 270°: the robot faces down the field
     return Route.start(s)
             .speed(0.5)                         // first tests: raise to 1 once it drives well
             .shooter(ShooterConfig.autoTargetRpm)
-            .to(s.x, s.y - 11, 90)              // move 11 in towards hive
+            .to(s.x, s.y + 11, 270)             // move 11 in towards hive
             .waitForShooter(4)
             .feed(4)                            // shoot
             .shooter(0)
-            .through(25, 25, 90)                // around hive
-            .to(10, 70, 90)                     // to parking
+            .through(25, 25, 270)               // around hive
+            .to(10, 70, 270)                    // to parking
             .build();
 }
 ```
