@@ -211,7 +211,7 @@ end), that's not the route: tell the coach, it's a calibration or PathMaker issu
 
 ## 6. Example: Autonomous, close route, blue alliance
 
-Spin up shooter, forward 11 inches, shoot, park while avoiding collision with hive support legs.
+Spin up shooter, back up 11 inches, shoot, park while avoiding collision with hive support legs.
 
 ```java
 public static Route close() {
@@ -219,7 +219,7 @@ public static Route close() {
     return Route.start(s)
             .speed(0.5)                         // first tests: raise to 1 once it drives well
             .shooter(ShooterConfig.autoTargetRpm)
-            .to(s.x, s.y + 11, 270)             // move 11 in towards hive
+            .to(s.x, s.y + 11, 270)             // back up 11 in towards hive
             .waitForShooter(4)
             .feed(4)                            // shoot
             .shooter(0)
