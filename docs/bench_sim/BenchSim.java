@@ -60,7 +60,9 @@ public class BenchSim {
                 com.pedropathing.math.Velocity v = e.follower().velocity();
                 log.row(t, step, tg, p.x(), p.y(), Math.toDegrees(p.heading()), v.vx, v.vy, Math.toDegrees(v.omega),
                         e.lastPowers().forward(), e.lastPowers().strafe(), e.lastPowers().turn(), 12.5, DT * 1000,
-                        !e.done(), e.atParametricEnd(), Double.NaN, Double.NaN);
+                        !e.done(), e.atParametricEnd(), Double.NaN, Double.NaN,
+                        BenchLogger.debugValue(e.debug(), "cmd_speed"), BenchLogger.debugValue(e.debug(), "v_along"),
+                        BenchLogger.debugValue(e.debug(), "err_xy"));
             }
             if (len > 1e-6) overshoot = Math.max(overshoot, ((p.x() - end[0]) * dx + (p.y() - end[1]) * dy) / len);
             if (!r.steps.get(0).isCurve() && r.steps.size() == 1 && len > 1e-6) {

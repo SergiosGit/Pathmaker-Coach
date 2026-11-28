@@ -93,6 +93,11 @@ public class PathMaker2Algorithm extends PathMakerAlgorithm {
         PathMaker2.Output o = controller.update(t, p.x(), p.y(), p.heading(), tw.vx, tw.vy, tw.omega, dt,
                 volts.getAsDouble(), hold);
         remaining = o.distance;
+        // measured speed towards the target, for the log
+        double ex = t.x - p.x(), ey = t.y - p.y(), d = Math.hypot(ex, ey);
+        double c = Math.cos(p.heading()), sn = Math.sin(p.heading());
+        double vAlong = d < 1e-9 ? 0 : ((ex * c + ey * sn) * tw.vx + (-ex * sn + ey * c) * tw.vy) / d;
+        debug.put("v_along", vAlong);
         debug.put("err_xy", o.distance);
         debug.put("err_h_deg", o.headingErrorDeg);
         debug.put("cmd_speed", o.commandedSpeed);

@@ -20,7 +20,8 @@ import java.io.File;
  * Runs one benchmark test (docs/PATHING-BENCHMARK-PLAN.md) and writes one CSV per run.
  * Choose engine, test, speed and run number during INIT with gamepad 1's dpad (shown on the
  * Driver Hub), or in Panels (Configurables → BenchOpMode.Settings); they are read when ▶ is
- * pressed. Place the robot at (72, 24) facing up the field.
+ * pressed. Place the robot at the start pose shown during INIT: (72, 24) facing up the field for
+ * the A tests, (18, 18) for the long diagonal D tests.
  */
 @Autonomous(name = "Bench", group = "bench")
 public class BenchOpMode extends LinearOpMode {
@@ -69,10 +70,16 @@ public class BenchOpMode extends LinearOpMode {
 
         OctoQuadLocalizer localizer = new OctoQuadLocalizer(hardwareMap, Constants.localizerConfig());
         Mecanum drivetrain = new Mecanum(hardwareMap, Constants.drivetrainConfig());
-        localizer.setPose(new Pose(BenchRoutes.START_X, BenchRoutes.START_Y, Math.toRadians(BenchRoutes.START_H)));
+        BenchRoutes.Test shownTest = null;
 
         int row = 0;
+        Route start = null;
         while (!isStarted() && !isStopRequested()) {
+            if (Settings.test != shownTest) { // the start pose follows the chosen test
+                shownTest = Settings.test;
+                start = BenchRoutes.get(shownTest);
+                localizer.setPose(new Pose(start.startX, start.startY, Math.toRadians(start.startHeadingDeg)));
+            }
             localizer.update();
             Pose p = localizer.pose();
             row = chooseWithGamepad(row);
@@ -82,7 +89,8 @@ public class BenchOpMode extends LinearOpMode {
             for (int i = 0; i < names.length; i++) {
                 tele.addData((i == row ? "▶ " : "   ") + names[i], values[i]);
             }
-            tele.addData("pose (should be 72, 24, 90)", "%.1f, %.1f, %.1f", p.x(), p.y(), Math.toDegrees(p.heading()));
+            tele.addData("place robot at", "%.0f, %.0f, %.0f°", start.startX, start.startY, start.startHeadingDeg);
+            tele.addData("pose", "%.1f, %.1f, %.1f", p.x(), p.y(), Math.toDegrees(p.heading()));
             tele.addData("battery", "%.2f V", battery.getVoltage());
             tele.update();
             sleep(50);
@@ -101,6 +109,7 @@ public class BenchOpMode extends LinearOpMode {
             long t0 = System.nanoTime(), last = t0;
             double doneAt = -1;
             int loops = 0;
+            SpeedDips dips = new SpeedDips();
             while (opModeIsActive()) {
                 long now = System.nanoTime();
                 double dt = (now - last) / 1e9, t = (now - t0) / 1e9;
@@ -116,7 +125,11 @@ public class BenchOpMode extends LinearOpMode {
                 com.pedropathing.math.Velocity v = engine.follower().velocity();
                 log.row(t, step, target, p.x(), p.y(), Math.toDegrees(p.heading()), v.vx, v.vy, Math.toDegrees(v.omega),
                         engine.lastPowers().forward(), engine.lastPowers().strafe(), engine.lastPowers().turn(),
-                        volts[0], dt * 1000, !engine.done(), engine.atParametricEnd(), Double.NaN, Double.NaN);
+                        volts[0], dt * 1000, !engine.done(), engine.atParametricEnd(), Double.NaN, Double.NaN,
+                        BenchLogger.debugValue(engine.debug(), "cmd_speed"),
+                        BenchLogger.debugValue(engine.debug(), "v_along"),
+                        BenchLogger.debugValue(engine.debug(), "err_xy"));
+                if (!engine.done()) dips.add(Math.hypot(v.vx, v.vy));
 
                 if (engine.done() && doneAt < 0) doneAt = t;
                 if (doneAt >= 0 && t - doneAt > Settings.afterSeconds) break;
@@ -130,12 +143,15 @@ public class BenchOpMode extends LinearOpMode {
                     tele.addData("pose", "%.1f, %.1f, %.1f", p.x(), p.y(), Math.toDegrees(p.heading()));
                     tele.addData("loop_ms", dt * 1000);
                     tele.addData("done at", doneAt < 0 ? "-" : String.format("%.2f s", doneAt));
+                    tele.addData("speed dips", dips.count);
                     tele.update();
                 }
             }
             drivetrain.stop();
             tele.addData("log", log.file.getPath());
             tele.addData("time to done", doneAt < 0 ? "not done" : String.format("%.2f s", doneAt));
+            tele.addData("top speed", "%.1f in/s", dips.top);
+            tele.addData("speed dips", "%d (slowed by %.0f in/s or more, then sped up again)", dips.count, SpeedDips.DIP);
             tele.update();
         } catch (java.io.IOException e) {
             drivetrain.stop();
@@ -143,5 +159,36 @@ public class BenchOpMode extends LinearOpMode {
             tele.update();
         }
         while (opModeIsActive()) sleep(50);
+    }
+
+    /**
+     * Counts how often the robot slows down and speeds up again during a move: a dip is a drop of
+     * at least {@link #DIP} in/s below the speed before it, followed by a rise of the same amount.
+     * The slow-down at the end of a move is not counted, as no rise follows it.
+     */
+    static final class SpeedDips {
+        static final double DIP = 4;
+        int count = 0;
+        double top = 0;
+        private double peak = 0, trough = Double.MAX_VALUE;
+        private boolean falling = false;
+
+        void add(double speed) {
+            top = Math.max(top, speed);
+            if (!falling) {
+                peak = Math.max(peak, speed);
+                if (speed < peak - DIP) {
+                    falling = true;
+                    trough = speed;
+                }
+            } else {
+                trough = Math.min(trough, speed);
+                if (speed > trough + DIP) {
+                    count++;
+                    falling = false;
+                    peak = speed;
+                }
+            }
+        }
     }
 }

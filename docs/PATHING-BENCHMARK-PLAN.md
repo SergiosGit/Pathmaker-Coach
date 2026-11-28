@@ -48,13 +48,14 @@ Before all other tests, run **L0** to measure localizer error. The end-position 
 >
 > | Tool | Where |
 > |---|---|
-> | Routes A1–A6 and HOLD, in Pedro coordinates | `TeamCode/.../bench/Route.java`, `BenchRoutes.java` |
+> | Routes A1–A6, D1–D3 and HOLD, in Pedro coordinates | `TeamCode/.../bench/Route.java`, `BenchRoutes.java` |
 > | Three engines through Pedro's Follower (same localizer, motors, loop) | `bench/BenchEngine.java` |
 > | PathMaker 1 control law with fixes W1, W3, W5, W7 | `bench/PathMaker1Algorithm.java` |
 > | PathMaker 2 control law (plain Java) and its adapter | `pathmaker2/PathMaker2.java`, `bench/PathMaker2Algorithm.java` |
 > | Benchmark OpMode and CSV logger | `bench/BenchOpMode.java` ("Bench"), `bench/BenchLogger.java` |
 > | Laptop simulation of all routes, engines and speeds | `bench/sim/SimRobot.java`, `docs/bench_sim/BenchSim.java` |
 > | Analysis of the logs and the hand-measured sheet | `docs/bench/analyze.py` |
+> | Speed dips on the long diagonal (D tests) | `docs/bench/dips.py` |
 
 ### 4.0 Original list
 
@@ -73,8 +74,12 @@ CSV columns, one row per loop:
 t_s, engine, test, run, step, target_x, target_y, target_h_deg,
 pose_x, pose_y, pose_h_deg, vel_x, vel_y, vel_h_degs,
 power_fwd, power_str, power_turn, battery_v, loop_ms,
-busy, at_parametric_end, shooter_target_rpm, shooter_rpm
+busy, at_parametric_end, shooter_target_rpm, shooter_rpm,
+cmd_speed, v_along, err_xy
 ```
+
+The last three are PathMaker 2 only (blank for the other engines): the speed it asks for, the
+measured speed towards the target (in/s) and the distance left (in).
 
 Coordinates in the logs are Pedro's (inches, field-corner origin, counterclockwise heading), whichever engine is running. The conversion is in the companion document, Section 4.2.
 
@@ -84,7 +89,7 @@ Start pose for all tests: **(72, 24, 90°)** in Pedro coordinates. That is the m
 
 1. Calibrate first (docs/CALIBRATION.md). Both PathMaker engines take their constants from it.
 2. On the Driver Hub, choose **Bench** (Autonomous, group "bench") and press INIT.
-3. With gamepad 1, choose `engine` (PEDRO, PATHMAKER1, PATHMAKER2), `test` (A1–A6, HOLD), `speed` (MAX, MATCHED) and `run`: dpad ▲▼ picks a line, ◀▶ changes it. (They can also be set in Panels: add the Configurables view with the **+** button, then open `BenchOpMode.Settings`.) The Driver Hub also shows the pose (it must read 72, 24, 90) and the battery voltage.
+3. With gamepad 1, choose `engine` (PEDRO, PATHMAKER1, PATHMAKER2), `test` (A1–A6, D1–D3, HOLD), `speed` (MAX, MATCHED) and `run`: dpad ▲▼ picks a line, ◀▶ changes it. (They can also be set in Panels: add the Configurables view with the **+** button, then open `BenchOpMode.Settings`.) The Driver Hub also shows where to place the robot for the chosen test (72, 24, 90° for the A tests), the pose and the battery voltage.
 4. Press ▶. The route runs, then the robot keeps holding for `afterSeconds` (PathMaker 1 lets go: it has no hold). A route that takes longer than `timeoutSeconds` is stopped.
 5. The log is `/sdcard/FIRST/bench/<test>_<engine>_<speed>_<run>.csv`. Copy the folder to a laptop (Android Studio → Device Explorer, or `adb pull /sdcard/FIRST/bench`), then run `python3 docs/bench/analyze.py bench sheet.csv`.
 
@@ -141,6 +146,51 @@ Each is done by a student who hasn't used that engine on this robot before. Use 
 | **F4** | Write a new three-step route (given on paper) and run it | Minutes; number of mistakes before it runs correctly |
 
 Also count the lines of route code for A5 and B1 in each engine, and the number of constants that had to be set.
+
+### 5.5 Long diagonal (D): speed dips
+
+On the competition robot, a ~140 in diagonal move in autonomous does not run at a steady speed:
+the robot slows down and speeds up again several times before the end. The D tests drive the same
+kind of move on the bay-b bot so the cause can be found from the log. All three drive the same
+140 in line from (18, 18) to (117, 117) and stop there; only the heading differs:
+
+| ID | Heading | Wheels | What it separates |
+|---|---|---|---|
+| **D1** | Constant 90° (facing up the field) | Forward and sideways at once | The diagonal-speed model (forward and sideways speeds blended) |
+| **D2** | Constant 45° (facing along the line) | Forward only | The same move without sideways driving |
+| **D3** | 90° → 0°, turning on the way | Forward, sideways and turning | Turning taking wheel power from the move |
+
+Procedure:
+
+1. Needs the full 140 in of floor along the diagonal plus room to stop: the robot ends with its
+   centre 27 in from both far walls.
+2. Choose engine PATHMAKER2, test D1, and place the robot at the pose the Driver Hub shows
+   ("place robot at 18, 18, 90°"; 45° for D2).
+3. Run at speed MAX, then at MATCHED with `BenchOpMode.Settings.matchedSpeed` set to **0.5**, the
+   speed the student routes use (`.speed(0.5)`). Three runs each.
+4. When the run ends, the Driver Hub shows the top speed and the number of **speed dips**: drops of
+   4 in/s or more followed by a rise, not counting the stop at the end.
+5. Repeat D2 and D3. Run D1 with PEDRO too, for comparison.
+6. Copy the logs to the laptop and run `python3 docs/bench/dips.py bench/D*_PATHMAKER2_*.csv`.
+   It lists each dip with the speed PathMaker 2 asked for (`cmd_speed`), the measured speed towards
+   the target (`v_along`), the power along the path, the turn power, the largest loop time and
+   the battery voltage, and a guess at the cause.
+
+Reading the result:
+
+- **Power along the path near 0 at the bottom of a dip**: PathMaker 2 cut the power to brake because
+  the robot was more than `brakeSlack` (2 in/s) faster than the planned speed, above
+  `brakeMinSpeed` (20 in/s). At cruise speed that should not happen. If it does, the robot drives
+  faster than the speed model predicts in that direction, and the controller switches between
+  braking and driving.
+- **`cmd_speed` itself dips**: the planned speed dropped, so the cause is in the plan (for example
+  the distance or heading error jumping).
+- **Long loop times at the dip**: the loop stalled and the control was late.
+- **D1 dips but D2 does not**: the cause is driving sideways, that is the blended forward/sideways
+  speed. **Only D3 dips**: turning.
+- **No dips on the bay-b bot**: it is something on the competition robot (its calibration, its
+  odometry, or the route itself, for example a long move split into several stopping steps, or
+  a move that ends on its timeout). Then log the same route on that robot.
 
 ## 6. Metrics
 
