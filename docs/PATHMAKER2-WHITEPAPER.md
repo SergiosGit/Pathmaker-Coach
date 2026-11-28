@@ -93,9 +93,6 @@ public static Route close() {
 A move ends when the robot has **stopped** within ½ inch and 1°, or when its timeout
 (4 s by default) runs out.
 
-The old PathMaker had three things to tune in every step: the powers, the ramp distances and
-the per-axis delays. In the new routes they are gone.
-
 The full guide for students is `docs/PATHMAKER2-PATHS.md`.
 
 ### 2.2 Coordinates and alliances

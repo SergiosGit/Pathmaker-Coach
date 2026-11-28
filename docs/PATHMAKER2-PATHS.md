@@ -215,7 +215,7 @@ Spin up shooter, back up 11 inches, shoot, park while avoiding collision with hi
 
 ```java
 public static Route close() {
-    FieldPose s = CLOSE_START;                  // heading 270°: the robot faces down the field
+    FieldPose s = CLOSE_START;                  // heading 270°: the shooter is oriented towards the hive
     return Route.start(s)
             .speed(0.5)                         // first tests: raise to 1 once it drives well
             .shooter(ShooterConfig.autoTargetRpm)

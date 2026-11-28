@@ -1,4 +1,4 @@
-# First Insructions to build Java/Kotlin code for FTC robots
+# First Instructions to build Java/Kotlin code for FTC robots
 
 In this folder I am working with code for robots used in First Tech Challenge (FTC) robots. I am coaching a team of High School students. As a coach, I want to help students grow into mastering engineering skills. You can find the code controlled directly by the team in the TeamCode/src/main/java/org/firstinspires/ftc/teamcode folder. The student currently working on code has produced this module: AutoOp_BlueClose.java in the op folder. 
 
