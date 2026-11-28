@@ -65,7 +65,7 @@ For competitive FTC autonomous routines, **Pedro Pathing** is often preferred be
 
 PathMaker is this team's own pathing code. It is not a path *tracker* like the algorithms in Part 1: it is a **go-to-point controller**. A route is a list of target poses (x, y, heading). The robot drives to each one, and the shape of the path between two targets is not part of the plan. In the terms of Part 2, both PathMaker versions are **time-independent**, like Pedro Pathing: there is no trajectory clock, and every loop starts again from where the robot actually is.
 
-More detail: `PROGRAM-ARCHITECTURE.md` (code structure and state machines), `PATHMAKER2-WHITEPAPER.md` (the control law) and `PATHMAKER2-PATHS.md` (writing routes).
+More detail: [PROGRAM-ARCHITECTURE.md](https://github.com/SergiosGit/Pathmaker-Coach/blob/master/docs/PROGRAM-ARCHITECTURE.md) (code structure and state machines), [PATHMAKER2-WHITEPAPER.md](https://github.com/SergiosGit/Pathmaker-Coach/blob/master/docs/PATHMAKER2-WHITEPAPER.md) (the control law) and [PATHMAKER2-PATHS.md](PATHMAKER2-PATHS.md) (writing routes). The first two, and the benchmark plan below, are in the Pathmaker-Coach repo.
 
 ### PathMaker 1: three independent axes
 
@@ -125,6 +125,6 @@ A step ends when the robot has **stopped** within ½ inch and 1°. A pass-throug
 ### Tradeoffs of the PathMaker 2 approach
 
 * **Simplicity versus path shape.** Because PathMaker 2 only knows the next target point, it cannot follow a smooth curve exactly. Curves are approximated by pass-through points. Pedro is the better choice when a curved path must be followed closely, for example around a field element with little clearance.
-* **Measured constants versus hand tuning.** The speed limit comes from measured braking, so a new or reweighted robot only needs a re-calibration. The flip side is that the result is only as good as the measurements. If the robot is faster or slower in some direction than the calibration says, the controller is working from wrong numbers. In that case the braking dead band can switch between braking and driving, which shows up as speed dips on long moves. The long-diagonal bench tests D1–D3 (`PATHING-BENCHMARK-PLAN.md`, section 5.5) were added to investigate exactly this.
+* **Measured constants versus hand tuning.** The speed limit comes from measured braking, so a new or reweighted robot only needs a re-calibration. The flip side is that the result is only as good as the measurements. If the robot is faster or slower in some direction than the calibration says, the controller is working from wrong numbers. In that case the braking dead band can switch between braking and driving, which shows up as speed dips on long moves. The long-diagonal bench tests D1–D3 ([PATHING-BENCHMARK-PLAN.md](https://github.com/SergiosGit/Pathmaker-Coach/blob/master/docs/PATHING-BENCHMARK-PLAN.md), section 5.5) were added to investigate exactly this.
 * **Stopping at every point.** A plain `to()` step stops, by design. A long move written as several `to()` steps slows down at each point; use pass-through steps for points the robot should not stop at.
 * **Holonomic only.** Like Pedro, PathMaker 2 assumes a mecanum drivetrain that can translate and turn independently.
