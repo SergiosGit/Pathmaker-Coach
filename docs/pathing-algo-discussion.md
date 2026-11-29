@@ -97,7 +97,7 @@ Each loop it does the following:
    > `power = kS + kV · speed + speedGain · (speed − measured speed)`
 
    This is feedforward from the calibration plus a little feedback on the measured speed.
-4. **Braking:** if the robot is faster than the planned speed, the power along the path is **cut to zero** so the motors brake. On this robot, braking is about five times faster than coasting with positive power. A dead band (`brakeSlack`) stops the power switching on and off.
+4. **Braking:** if the robot is faster than the planned speed while slowing down for the target, the power along the path is **cut to zero** so the motors brake. At cruise speed a small overshoot is left to the speed feedback. On this robot, braking is about five times faster than coasting with positive power. A dead band (`brakeSlack`) stops the power switching on and off.
 5. **Heading:** the same three-limit scheme. The heading can be constant, change linearly along the move, or face along the direction of travel.
 6. **Output:** wheel powers are scaled by the largest wheel, and battery voltage is compensated.
 
@@ -125,6 +125,6 @@ A step ends when the robot has **stopped** within ½ inch and 1°. A pass-throug
 ### Tradeoffs of the PathMaker 2 approach
 
 * **Simplicity versus path shape.** Because PathMaker 2 only knows the next target point, it cannot follow a smooth curve exactly. Curves are approximated by pass-through points. Pedro is the better choice when a curved path must be followed closely, for example around a field element with little clearance.
-* **Measured constants versus hand tuning.** The speed limit comes from measured braking, so a new or reweighted robot only needs a re-calibration. The flip side is that the result is only as good as the measurements. If the robot is faster or slower in some direction than the calibration says, the controller is working from wrong numbers. In that case the braking dead band can switch between braking and driving, which shows up as speed dips on long moves. The long-diagonal bench tests D1–D3 ([PATHING-BENCHMARK-PLAN.md](https://github.com/SergiosGit/Pathmaker-Coach/blob/master/docs/PATHING-BENCHMARK-PLAN.md), section 5.5) were added to investigate exactly this.
+* **Measured constants versus hand tuning.** The speed limit comes from measured braking, so a new or reweighted robot only needs a re-calibration. The flip side is that the result is only as good as the measurements. If the robot is faster or slower in some direction than the calibration says, the controller is working from wrong numbers. An example: the robot ran a little faster at part power than the model predicted, and braking for that small overshoot made the robot brake and speed up again several times on a long move. PathMaker 2 now brakes only when slowing down for the target. The long-diagonal bench tests D1–D3 ([PATHING-BENCHMARK-PLAN.md](https://github.com/SergiosGit/Pathmaker-Coach/blob/master/docs/PATHING-BENCHMARK-PLAN.md), section 5.5) found that problem.
 * **Stopping at every point.** A plain `to()` step stops, by design. A long move written as several `to()` steps slows down at each point; use pass-through steps for points the robot should not stop at.
 * **Holonomic only.** Like Pedro, PathMaker 2 assumes a mecanum drivetrain that can translate and turn independently.

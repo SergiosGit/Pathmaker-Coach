@@ -12,9 +12,10 @@ package org.firstinspires.ftc.teamcode.pathmaker2;
  * Each loop it picks a speed: the lowest of the top speed, the speed from which the robot can
  * still brake to a stop at the target (v = √(2·a·d)), and a gentle final approach (v = kP·d).
  * Power = kS + kV·speed + a little feedback on the measured speed. When the robot is faster than
- * that speed, the power along the path is cut to zero so the motors brake: the braking rate was
- * measured that way (with positive power the robot only coasts down, about 5 times slower).
- * The same for heading.
+ * that speed while slowing down for the target, the power along the path is cut to zero so the
+ * motors brake: the braking rate was measured that way (with positive power the robot only
+ * coasts down, about 5 times slower). At cruise speed a small overshoot is left to the speed
+ * feedback. The same for heading.
  * Translation is one 2D vector, so the robot drives a straight line (PathMaker 1 controls x and y
  * separately). Wheel powers are scaled by the largest wheel, and battery voltage is compensated.
  *
@@ -41,6 +42,13 @@ public final class PathMaker2 {
         public double brakeSlack = 2;
         /** Below this speed (in/s) the robot never cuts power to brake: the final approach stays smooth. */
         public double brakeMinSpeed = 20;
+        /**
+         * At cruise speed (not yet slowing down for the target), cut the power only when this much
+         * faster than the planned speed, in/s, e.g. after .speed() lowered the limit. A smaller
+         * overshoot is corrected by the speed feedback. Braking at cruise for a 2 in/s overshoot made
+         * the robot brake and speed up again about 4 times a second (bench tests D1/D2, 2026-11-28).
+         */
+        public double cruiseBrakeSlack = 10;
         /** Speed-up limit, in/s² and deg/s², so the wheels don't slip at the start. */
         public double accel = 250, accelTurnDeg = 1200;
         /** Final approach: speed per inch (per degree) of remaining error, 1/s. */
@@ -125,13 +133,15 @@ public final class PathMaker2 {
 
         double vMaxDir = blend(uf, ul, p.maxSpeedForward, p.maxSpeedStrafe) * p.speedScale;
         double aDir = blend(uf, ul, p.brakeForward, p.brakeStrafe) * p.brakeMargin;
-        double vWanted;
+        double vWanted, vStop = Double.POSITIVE_INFINITY; // vStop: the limit for stopping at the target
         if (t.passThrough && !hold) {
             vWanted = vMaxDir;
         } else {
             double stopDist = Math.max(d - 0.25 * p.positionTolerance, 0);
-            vWanted = Math.min(vMaxDir, Math.min(Math.sqrt(2 * aDir * stopDist), p.approachGain * d));
+            vStop = Math.min(Math.sqrt(2 * aDir * stopDist), p.approachGain * d);
+            vWanted = Math.min(vMaxDir, vStop);
         }
+        boolean slowingDown = vStop < vMaxDir;
         // ramp up gently, slow down at once
         cmdSpeed = vWanted > cmdSpeed ? Math.min(vWanted, cmdSpeed + p.accel * dt) : vWanted;
 
@@ -140,7 +150,8 @@ public final class PathMaker2 {
         double kVF = (1 - p.kSForward) / p.maxSpeedForward, kVS = (1 - p.kSStrafe) / p.maxSpeedStrafe;
         double fwd, left;
         double vAlong = vFwd * uf + vLeft * ul;
-        boolean tooFast = braking ? vAlong > cmdSpeed - p.brakeSlack : vAlong > cmdSpeed + p.brakeSlack;
+        double startSlack = slowingDown ? p.brakeSlack : p.cruiseBrakeSlack;
+        boolean tooFast = braking ? vAlong > cmdSpeed - p.brakeSlack : vAlong > cmdSpeed + startSlack;
         if (tooFast && vAlong > p.brakeMinSpeed) {
             braking = true;
             // Too fast for the stopping distance: no power along the path, so the motors brake as

@@ -6,7 +6,8 @@ White paper, November 2026. PathMaker-Coach repository (SergiosGit/Pathmaker-Coa
 
 > **Status.** The control law has run on the coach's bay-b bot in single benchmark runs against
 > Pedro Pathing 3 and PathMaker 1 (`docs/bench/data/2026-11-06*`). The last change
-> (`brakeMinSpeed`) has only been tested in simulation. The competition version for team
+> (`cruiseBrakeSlack`, no braking at cruise speed for a small overshoot) has only been tested in
+> simulation; the speed dips it removes were measured on the bay-b bot (`docs/bench/data/2026-11-28-vdip`). The competition version for team
 > 3rd Gear (branch `pm_upgrade` of bayrobotics/3rd-Gear-26-27) compiles and runs in simulation,
 > but has not yet driven the season robot. The 10-run benchmark blocks are still to do.
 
@@ -218,6 +219,17 @@ keep it smooth:
   2 in/s too slow. This stops the power switching on and off every loop.
 - **No cutting below 20 in/s.** The final approach uses the normal power law, so the robot does
   not stutter in the last inches.
+- **Only cut power to slow down for the target.** At cruise speed, a small overshoot is left to the
+  speed feedback. Cutting power there is only allowed when the robot is more than 10 in/s too
+  fast (`cruiseBrakeSlack`), for example after `.speed()` lowers the limit mid-route.
+
+  The bench tests D1 and D2 (a 140 in diagonal, `docs/bench/data/2026-11-28-vdip`) showed why. At
+  part speed the bay-b bot runs 2–3 in/s faster than the $k_S + k_V v$ model says, because
+  $k_S$ is the power to *start* moving and the robot needs less to keep rolling. That overshoot
+  crossed the 2 in/s dead band. The robot braked at 150 in/s², and the speed reading, which
+  updates only every 25 ms, showed the drop late. So the speed fell 10–12 in/s before the power
+  came back. The cycle repeated about 4 times a second: 11–15 dips on one move. At full speed it
+  did not happen, because the robot cannot go faster than its top speed.
 
 ### 3.3 Heading: the same law, in degrees
 
@@ -261,7 +273,7 @@ rather than first or last.
 | Braking deceleration forward / sideways / turn | calibration (PathMaker step) | 149 / 159 in/s², 1731 °/s² |
 | kS forward / sideways / turn | calibration (PathMaker step) | 0.10 / 0.14 / 0.10 |
 | Standstill speed noise | calibration (PathMaker step) | 0.2 in/s, 0.5 °/s |
-| Braking margin, dead band, min. cutting speed | setting | 0.75, 2 in/s, 20 in/s |
+| Braking margin, dead band, min. cutting speed, cruise overshoot before cutting | setting | 0.75, 2 in/s, 20 in/s, 10 in/s |
 | Speed-up limit, approach gain, speed feedback | setting | 250 in/s², 4 s⁻¹, 0.01 |
 | Tolerances | setting | 0.5 in, 1° |
 
@@ -427,6 +439,9 @@ Two examples of what that has already meant:
   1. braking by cutting power;
   2. a dead band against chatter;
   3. no cutting below 20 in/s.
+
+  A later bench test (D1/D2) showed speed dips at part speed, and a fourth few-line change fixed
+  them: cut power only to slow down for the target.
 
   The calibration page also measures the values PathMaker needs, because we could add a step
   to it.

@@ -188,6 +188,11 @@ Reading the result:
 - **Long loop times at the dip**: the loop stalled and the control was late.
 - **D1 dips but D2 does not**: the cause is driving sideways, that is the blended forward/sideways
   speed. **Only D3 dips**: turning.
+- **Result, 2026-11-28** (`docs/bench/data/2026-11-28-vdip`): D1 and D2 both dipped, 11–15 times
+  per move at MATCHED speed and 0–2 times at MAX, and every dip was braking at cruise speed. At part
+  power the robot ran 2–3 in/s faster than planned, which crossed the dead band. Fix: PathMaker 2
+  now cuts power only when slowing down for the target, or when more than `cruiseBrakeSlack`
+  (10 in/s) too fast. Rerun D1 and D2 at MATCHED to confirm.
 - **No dips on the bay-b bot**: it is something on the competition robot (its calibration, its
   odometry, or the route itself, for example a long move split into several stopping steps, or
   a move that ends on its timeout). Then log the same route on that robot.
