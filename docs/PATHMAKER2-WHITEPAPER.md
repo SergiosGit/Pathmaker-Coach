@@ -6,8 +6,8 @@ White paper, November 2026. PathMaker-Coach repository (SergiosGit/Pathmaker-Coa
 
 > **Status.** The control law has run on the coach's bay-b bot in single benchmark runs against
 > Pedro Pathing 3 and PathMaker 1 (`docs/bench/data/2026-11-06*`). The last change
-> (`cruiseBrakeSlack`, no braking at cruise speed for a small overshoot) has only been tested in
-> simulation; the speed dips it removes were measured on the bay-b bot (`docs/bench/data/2026-11-28-vdip`). The competition version for team
+> (`cruiseBrakeSlack`, no braking at cruise speed for a small overshoot) removed the speed dips
+> measured on the bay-b bot (`docs/bench/data/2026-11-28-vdip`): no dips in the D1 and D2 reruns. The competition version for team
 > 3rd Gear (branch `pm_upgrade` of bayrobotics/3rd-Gear-26-27) compiles and runs in simulation,
 > but has not yet driven the season robot. The 10-run benchmark blocks are still to do.
 

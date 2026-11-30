@@ -192,7 +192,7 @@ Reading the result:
   per move at MATCHED speed and 0–2 times at MAX, and every dip was braking at cruise speed. At part
   power the robot ran 2–3 in/s faster than planned, which crossed the dead band. Fix: PathMaker 2
   now cuts power only when slowing down for the target, or when more than `cruiseBrakeSlack`
-  (10 in/s) too fast. Rerun D1 and D2 at MATCHED to confirm.
+  (10 in/s) too fast. Confirmed: the D1 and D2 reruns at MATCHED show no dips.
 - **No dips on the bay-b bot**: it is something on the competition robot (its calibration, its
   odometry, or the route itself, for example a long move split into several stopping steps, or
   a move that ends on its timeout). Then log the same route on that robot.
