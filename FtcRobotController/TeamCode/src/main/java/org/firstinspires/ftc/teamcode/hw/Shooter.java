@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.calibration.Calibration;
 import org.firstinspires.ftc.teamcode.configuration.ShooterConfig;
 
 import java.util.Iterator;
@@ -30,7 +31,7 @@ import java.util.Iterator;
  * not push full power into a wheel it cannot see. It falls back to feedforward only, which works
  * about like the old fixed-power code, and reports the problem on the telemetry.
  */
-public class Shooter {
+public class  Shooter {
 
     private enum Mode { OFF, VELOCITY, OPEN_LOOP }
 
@@ -39,7 +40,7 @@ public class Shooter {
 
     private final DcMotorEx motor;
     private final VelocityPidController pid = new VelocityPidController();
-    private final ElapsedTime loopTimer = new ElapsedTime();
+    private final    ElapsedTime loopTimer = new ElapsedTime();
     private final ElapsedTime voltageTimer = new ElapsedTime();
 
     private OctoQuad octoQuad;
@@ -58,6 +59,7 @@ public class Shooter {
     private double loopMs = 0;
 
     private String fault = null;
+    private boolean encoderFault = false; // a fault found while running, which clearFault() may clear
     private double noSpeedMs = 0;
 
     private double inToleranceMs = 0;
@@ -74,6 +76,8 @@ public class Shooter {
 
     /** @param motor the shooter motor, already fetched from the hardwareMap */
     public Shooter(HardwareMap hardwareMap, DcMotorEx motor) {
+        // ShooterConfig's values come from the calibration page's file, if it has them.
+        Calibration.ensureLoaded();
         this.motor = motor;
 
         // We run our own controller, so the hub must pass our power straight through to the motor.
@@ -124,7 +128,7 @@ public class Shooter {
      * believable, so we prevent that by never using a window that could overflow.
      */
     private static int longestSafeWindowMs() {
-        double countsPerMs = ShooterConfig.maxPlausibleRpm * ShooterConfig.ENCODER_COUNTS_PER_REV / 60000.0;
+        double countsPerMs = ShooterConfig.maxPlausibleRpm * ShooterConfig.encoderCountsPerRev / 60000.0;
         return Math.min(OctoQuad.MAX_VELOCITY_MEASUREMENT_INTERVAL_MS, (int) (Short.MAX_VALUE / countsPerMs));
     }
 
@@ -191,6 +195,7 @@ public class Shooter {
         boolean mustTurnOff = power == 0 && lastSentPower != 0;
         if (mustTurnOff || Math.abs(power - lastSentPower) >= MIN_POWER_CHANGE) {
             motor.setPower(power);
+            //Outtake Motor Set Power - set to 0.85 for temporary data collection
             lastSentPower = power;
         }
 
@@ -210,7 +215,7 @@ public class Shooter {
             applyVelocityWindow();  // somebody changed the window in Panels
         }
         double countsPerWindow = octoQuad.readSingleVelocity(ShooterConfig.encoderChannel);
-        double revolutions = countsPerWindow / ShooterConfig.ENCODER_COUNTS_PER_REV;
+        double revolutions = countsPerWindow / ShooterConfig.encoderCountsPerRev;
         double rpm = revolutions * (60000.0 / appliedWindowMs);
 
         // A single I2C read has no error check. A speed the motor cannot reach must be a bad reading.
@@ -240,11 +245,13 @@ public class Shooter {
         if (fault != null) {
             return;
         }
-        if (lastSentPower > 0.3 && measuredRpm < 100) {
+        if (lastSentPower > 0.3 && measuredRpm < ShooterConfig.faultBelowRpm) {
             noSpeedMs += loopMs;
             if (noSpeedMs >= ShooterConfig.encoderFaultMs) {
-                fault = "power on but encoder reads " + Math.round(measuredRpm)
-                        + " RPM. Check cable, channel and reverseEncoder";
+                fault = "power above 0.3 for " + Math.round(ShooterConfig.encoderFaultMs) + " ms but the encoder reads "
+                        + Math.round(measuredRpm) + " RPM (fault below " + Math.round(ShooterConfig.faultBelowRpm)
+                        + "). Check cable, channel and reverseEncoder";
+                encoderFault = true;
                 pid.reset();
             }
         } else {
@@ -302,6 +309,22 @@ public class Shooter {
     public double getBatteryVolts() { return batteryVolts; }
     public int getAppliedWindowMs() { return appliedWindowMs; }
     public String getFault() { return fault; }
+
+    /** Forget an encoder fault (for the tuning step, after a setting was fixed). Missing hardware stays a fault. */
+    public void clearFault() {
+        if (encoderFault) {
+            fault = null;
+            encoderFault = false;
+        }
+        noSpeedMs = 0;
+    }
+    public double getFeedforwardTerm() { return pid.getFeedforwardTerm(); }
+    public double getProportionalTerm() { return pid.getProportionalTerm(); }
+    public double getIntegralTerm() { return pid.getIntegralTerm(); }
+    public int getShotCount() { return shotCount; }
+    public double getLastDipRpm() { return lastDipRpm; }
+    public double getLastRecoveryMs() { return lastRecoveryMs; }
+    public double getLoopMs() { return loopMs; }
 
     /**
      * Panels' Graph tab plots any value published as "name: number". In the graph, choose

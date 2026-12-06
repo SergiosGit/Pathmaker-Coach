@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.calibration.steps.DriveCharacterization;
 import org.firstinspires.ftc.teamcode.calibration.steps.ForesightTuner;
 import org.firstinspires.ftc.teamcode.calibration.steps.MecanumTuner;
 import org.firstinspires.ftc.teamcode.calibration.steps.OctoQuadTuner;
+import org.firstinspires.ftc.teamcode.calibration.steps.ShooterTuner;
 import org.firstinspires.ftc.teamcode.calibration.steps.Tests;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
@@ -47,6 +48,10 @@ public final class CalibrationSteps {
                 new Step("pathmaker", CalibrationKeys.PATHMAKER, "PathMaker drive",
                         "Start-up power, braking and turning speed, with distance and time limits. About 4 ft of floor.",
                         keys(CalibrationKeys.PATHMAKER), DriveCharacterization::new),
+                new Step("shooter", CalibrationKeys.SHOOTER_CONTROL, "Shooter tuning",
+                        "Spin, step and feed the shooter from this page while you edit its gains; measures kS and kV. "
+                                + "The drive train stays off.",
+                        keys(CalibrationKeys.SHOOTER_CONTROL), ShooterTuner::new),
                 new Step("tests", "Checks", "Pedro tests",
                         "Drive Pedro along a line, a curve or hold a position, to check the calibration.",
                         new String[0],

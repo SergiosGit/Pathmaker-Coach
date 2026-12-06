@@ -253,26 +253,37 @@ The encoder has to turn at exactly the same speed as the Rhino wheel, with no sl
 
 ## 9. Tuning on the robot
 
-Use the **Shooter Tuning** OpMode, which leaves the drive train alone. Keep hands and loose wires clear of the wheel.
+**The full step-by-step guide is [SHOOTER-TUNING.md](SHOOTER-TUNING.md)**, including how to test the page on the bench with a small motor. This section is the short version.
 
-**Open Panels:** connect a laptop to the Control Hub's WiFi and go to <http://192.168.43.1:8001>. Use the **Configurables** tab to find `ShooterConfig`, and the **Graph** tab to plot values.
+Tune on the **calibration page**, step **Shooter tuning**. The drive train stays off. Keep hands and loose wires clear of the wheel.
 
-**Graph these together:** `shooter_target_rpm` and `shooter_measured_rpm`. Use a second graph for `shooter_power`, `term_feedforward`, `term_p` and `term_i`, because their scale is very different.
+**Open it:** on the Driver Hub start the **Calibrate** OpMode (INIT, then ▶). Connect a laptop or phone to the Control Hub's Wi-Fi and go to <http://192.168.43.1:8090>. Click **Run** on Shooter tuning, then **Start**.
 
-Values changed in Panels are lost when the app restarts, so **copy good values into `ShooterConfig.java`**.
+**What the page gives you:**
+
+- **Buttons:** Spin (to the tuning target, with speed control), Off, Step −500 (and back up, to watch the response), Target ±100, Feed 2 s, Fixed power (no speed control), and **Measure kS and kV**. Gamepad 1 works too: A spin, B off, Y fixed power, X step, left trigger feed.
+- **Boxes for the gains and the target.** Type a value and press Enter: it is saved on the Control Hub at once and used in the next loop. A green outline means the value is saved there.
+- **Two charts:** target and measured RPM, and below it the power with its parts (feedforward, P term, I term), because power is on a very different scale.
+- **Live numbers:** error, ready, shots, last dip and recovery time, battery, loop time and the encoder count.
+
+Every value is kept in `/sdcard/FIRST/settings/calibration.json`, like the drive calibration. To keep them in git, see the end of this section.
 
 | Step | What to do | What to look for |
 |---|---|---|
-| **1. Check signs** | Press **Y** for fixed power 0.7 | The wheel spins the right way (otherwise flip `reverseMotor`). RPM is positive (otherwise flip `reverseEncoder`) |
-| **2. Check the count** | With the wheel stopped, turn it by hand exactly one full turn and watch `encoder_counts`. Then press **Y** | The count changes by about 8192 per turn, and at power 0.7 the speed is roughly 3500–4300 RPM. A different count means the encoder isn't turning 1:1 with the wheel, or the wiring is wrong |
-| **3. Set `kV`** | Try `tuningOpenLoopPower` at 0.5, 0.7 and 0.9. Wait for the speed to settle and read `kV_estimate_x1000` | Divide the average by 1000 and enter it as `kV` |
-| **4. Set `kP`** | Press **A** to spin, then **X** to step the target down and up by 500 RPM | Raise `kP` until the response is quick, then back off if the speed rings or `shooter_power` looks like fuzz. Expect about 0.001–0.004 |
-| **5. Set `kI`** | Watch `shooter_error_rpm` while holding speed | Any steady error should fade in a second or two. If the wheel overshoots or slowly swings, lower `kI` |
-| **6. Shoot** | Hold the **left trigger** to feed four balls | Read `shooter_last_dip_rpm` and `shooter_last_recovery_ms`, and compare them with Section 2 |
-| **7. Find speeds** | Test-shoot from each scoring position | Enter the RPMs as `presetLowRpm`, `presetMidRpm`, `presetHighRpm` and `autoTargetRpm`. The current values are placeholders |
-| **8. Test the full robot** | Run TeleOp while driving | Check that `shooter_loop_ms` stays near 20–40 ms and the wheel behaves the same as on the bench |
+| **1. Check signs** | Press **Fixed power** (0.7) | The wheel spins the right way (otherwise set `Reverse motor` to true under All values, then Finish and Run again). The measured RPM is positive (otherwise `Reverse encoder`) |
+| **2. Check the count** | Press **Off** and let the wheel stop. Turn it by hand exactly one full turn and watch `encoder counts` | It changes by about 8192 per turn. A different count means the encoder isn't turning 1:1 with the wheel, or the wiring is wrong |
+| **3. kS and kV** | Press **Measure kS and kV**. The wheel runs at four fixed powers for about 10 s | The page shows the measured kS and kV and how they compare with the current ones. Press **Save kS …, kV …** if they look right. It refuses if the points don't lie on a line (a rubbing wheel) |
+| **4. kP** | Press **Spin**, then **Step −500** and back, repeatedly | Raise `kP` until the measured RPM follows the step quickly. Lower it if the speed rings, or if the power chart looks like fuzz. Expect about 0.001–0.004 |
+| **5. kI** | Watch `error rpm` while the wheel holds speed | Any steady error should fade in a second or two. If the wheel overshoots or slowly swings, lower `kI` |
+| **6. Shoot** | Load balls and press **Feed 2 s** | Read `last dip rpm` and `last recovery ms`, and compare them with Section 2 |
+| **7. Find speeds** | Test-shoot from each scoring position | Enter the RPMs as the presets and the autonomous speed under **All values** (group Shooter speeds) |
+| **8. Test the full robot** | Run TeleOp while driving | The wheel behaves the same as on the bench |
 
-The Graph updates about 13 times a second by default, so very short events can look blocky.
+**Keep the values in git.** At the bottom of the page, open "Java for ShooterConfig.java" and click **Copy**. In `ShooterConfig.java`, replace everything from the `BEGIN calibration page values` line to the `END` line, then commit. Until you do, the Control Hub's values are used. After that deploy, nothing changes on this robot, and every other robot gets the same values.
+
+**Which value wins?** Whichever changed last. A value saved on the page beats the one in `ShooterConfig.java`, unless someone changes that line in Java and deploys afterwards; then the Java value applies, and the page says so. Details: [CALIBRATION.md](CALIBRATION.md), "Where values come from".
+
+Panels (port 8001) can still change `ShooterConfig` live, but those changes are not saved.
 
 ### New TeleOp controls (gamepad 2)
 

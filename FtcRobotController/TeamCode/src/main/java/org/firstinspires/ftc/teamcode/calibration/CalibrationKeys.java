@@ -1,6 +1,9 @@
 package org.firstinspires.ftc.teamcode.calibration;
 
+import static org.firstinspires.ftc.teamcode.calibration.Calibration.bind;
 import static org.firstinspires.ftc.teamcode.calibration.Calibration.define;
+
+import org.firstinspires.ftc.teamcode.configuration.ShooterConfig;
 
 /**
  * Every calibrated value, its group on the web page, and its default. Defaults are chosen to be
@@ -17,6 +20,9 @@ final class CalibrationKeys {
     static final String ODOMETRY = "Odometry (OctoQuad)";
     static final String FORESIGHT = "Pedro Foresight";
     static final String PATHMAKER = "PathMaker drive";
+    static final String SHOOTER_CONTROL = "Shooter control";
+    static final String SHOOTER_SPEEDS = "Shooter speeds";
+    static final String SHOOTER_HARDWARE = "Shooter hardware";
 
     private CalibrationKeys() { }
 
@@ -83,5 +89,43 @@ final class CalibrationKeys {
         define(PATHMAKER, "pathmaker.brakeDecelTurn", "Braking deceleration turning", "deg/s²", 600.0, "Power off, motors braking");
         define(PATHMAKER, "pathmaker.stillNoiseXY", "Speed noise standing still", "in/s", 0.3, "Below this the robot counts as stopped");
         define(PATHMAKER, "pathmaker.stillNoiseTurn", "Turn speed noise standing still", "deg/s", 1.0, "Below this the robot counts as stopped");
+
+        // Shooter: these live in ShooterConfig's fields. Committed = the value written in
+        // ShooterConfig.java; default = the starting value from the simulation (docs/SHOOTER-PID.md).
+        Class<?> sc = ShooterConfig.class;
+        bind(SHOOTER_CONTROL, "shooter.kS", "Friction power (kS)", "power", 0.03, sc, "kS", "Power that just overcomes friction. Measured by \"Measure kS and kV\"");
+        bind(SHOOTER_CONTROL, "shooter.kV", "Power per RPM (kV)", "power/rpm", 1.0 / 6000, sc, "kV", "Power needed per RPM to hold a speed. Measured by \"Measure kS and kV\"");
+        bind(SHOOTER_CONTROL, "shooter.kP", "Proportional gain (kP)", "power/rpm", 0.002, sc, "kP", "Power added per RPM of error. Raise until quick, lower if it rings");
+        bind(SHOOTER_CONTROL, "shooter.kI", "Integral gain (kI)", "power/(rpm·s)", 0.0006, sc, "kI", "Removes a steady error. Lower if the speed swings slowly");
+        bind(SHOOTER_CONTROL, "shooter.kD", "Derivative gain (kD)", "power·s/rpm", 0.0, sc, "kD", "Leave at 0 unless experimenting");
+        bind(SHOOTER_CONTROL, "shooter.iZoneRpm", "Integral zone", "rpm", 300.0, sc, "iZoneRpm", "Only integrate when closer than this to the target");
+        bind(SHOOTER_CONTROL, "shooter.iMaxPower", "Integral limit", "power", 0.15, sc, "iMaxPower", "The most power the integral may add");
+        bind(SHOOTER_CONTROL, "shooter.derivativeFilterAlpha", "Derivative filter", "", 0.3, sc, "derivativeFilterAlpha", "0 to 1, smaller is smoother but slower");
+        bind(SHOOTER_CONTROL, "shooter.nominalVolts", "Nominal battery voltage", "V", 12.0, sc, "nominalVolts", "Battery voltage that kS and kV refer to");
+        bind(SHOOTER_CONTROL, "shooter.atSpeedToleranceRpm", "Ready tolerance", "rpm", 100.0, sc, "atSpeedToleranceRpm", "How close to the target counts as ready");
+        bind(SHOOTER_CONTROL, "shooter.atSpeedHoldMs", "Ready hold time", "ms", 60.0, sc, "atSpeedHoldMs", "Must stay within the tolerance this long");
+        bind(SHOOTER_CONTROL, "shooter.shotDipRpm", "Shot detection dip", "rpm", 150.0, sc, "shotDipRpm", "A sudden drop this big counts as a shot");
+
+        bind(SHOOTER_SPEEDS, "shooter.presetLowRpm", "Preset low (gamepad 2 X)", "rpm", 4000.0, sc, "presetLowRpm", "Find by test shooting");
+        bind(SHOOTER_SPEEDS, "shooter.presetMidRpm", "Preset mid (gamepad 2 Y)", "rpm", 4500.0, sc, "presetMidRpm", "Find by test shooting");
+        bind(SHOOTER_SPEEDS, "shooter.presetHighRpm", "Preset high (gamepad 2 A)", "rpm", 5000.0, sc, "presetHighRpm", "Find by test shooting");
+        bind(SHOOTER_SPEEDS, "shooter.autoTargetRpm", "Autonomous speed", "rpm", 4500.0, sc, "autoTargetRpm", "Used by the routes in auto/Routes");
+        bind(SHOOTER_SPEEDS, "shooter.dpadStepRpm", "Dpad step", "rpm", 100.0, sc, "dpadStepRpm", "Gamepad 2 dpad up / down");
+        bind(SHOOTER_SPEEDS, "shooter.idleFraction", "Idle fraction", "", 0.5, sc, "idleFraction", "TeleOp: part of the target while the right trigger is released");
+        bind(SHOOTER_SPEEDS, "shooter.feedWithinRpm", "Feed window", "rpm", 200.0, sc, "feedWithinRpm", "Right trigger opens the servo once this close to the target");
+        bind(SHOOTER_SPEEDS, "shooter.reversePower", "Reverse power", "power", -0.25, sc, "reversePower", "Gamepad 2 B, to clear a jam");
+        bind(SHOOTER_SPEEDS, "shooter.gateIntakeOnSpeed", "Intake waits for speed", "", false, sc, "gateIntakeOnSpeed", "true: TeleOp intake feeds only when the wheel is ready");
+        bind(SHOOTER_SPEEDS, "shooter.tuningTargetRpm", "Tuning target", "rpm", 4500.0, sc, "tuningTargetRpm", "Speed for Spin on the tuning step");
+        bind(SHOOTER_SPEEDS, "shooter.tuningOpenLoopPower", "Tuning fixed power", "power", 0.7, sc, "tuningOpenLoopPower", "Power for Fixed power on the tuning step");
+        bind(SHOOTER_SPEEDS, "shooter.tuningFeedPower", "Tuning feed power", "power", 0.7, sc, "tuningFeedPower", "Intake power for Feed on the tuning step");
+        bind(SHOOTER_SPEEDS, "shooter.tuningStepRpm", "Tuning step size", "rpm", 500.0, sc, "tuningStepRpm", "Size of Step and Target −/+ on the tuning step. About a tenth of the target");
+
+        bind(SHOOTER_HARDWARE, "shooter.encoderChannel", "Encoder channel", "", 2, sc, "encoderChannel", "OctoQuad channel of the Through Bore encoder");
+        bind(SHOOTER_HARDWARE, "shooter.reverseMotor", "Reverse motor", "", false, sc, "reverseMotor", "true if the wheel spins the wrong way. Applies when the shooter starts");
+        bind(SHOOTER_HARDWARE, "shooter.reverseEncoder", "Reverse encoder", "", false, sc, "reverseEncoder", "true if the measured speed is negative. Applies when the shooter starts");
+        bind(SHOOTER_HARDWARE, "shooter.velocityWindowMs", "Speed window", "ms", 20, sc, "velocityWindowMs", "OctoQuad counts encoder steps for this long");
+        bind(SHOOTER_HARDWARE, "shooter.encoderCountsPerRev", "Encoder counts per turn", "counts", 8192.0, sc, "encoderCountsPerRev", "Counts per turn of the wheel. Through Bore: 8192");
+        bind(SHOOTER_HARDWARE, "shooter.maxPlausibleRpm", "Highest believable speed", "rpm", 7500.0, sc, "maxPlausibleRpm", "Faster readings are thrown away as bad reads. A bit above the motor's free speed");
+        bind(SHOOTER_HARDWARE, "shooter.faultBelowRpm", "Encoder fault below", "rpm", 100.0, sc, "faultBelowRpm", "More than 0.3 power for a second but slower than this = encoder fault, shooter stops");
     }
 }

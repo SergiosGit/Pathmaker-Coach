@@ -19,7 +19,8 @@ You can close the page, reload it or open it on a second laptop at any time. Eve
 | 3 | OctoQuad heading and offsets | You turn the robot by hand exactly 10 times, then push it; the robot then spins in place to find the pod offsets. **Run it twice**: the heading scale is marked "measured once" until two runs agree within 0.5 % | 1 tile around the robot |
 | 4 | Pedro Foresight | 12 powered runs: top speed, coasting, braking, heading and position gains | About 8 ft ahead and to the left |
 | 5 | PathMaker drive | Speed noise standing still; start-up power (kS) forward, sideways and turning; braking from speed with the motors braking | About 4 ft; every run stops at the distance limit you enter |
-| 6 | Pedro tests | Hold, line and curve tests to check the result | As for step 4 |
+| 6 | Shooter tuning | Spin, step and feed the shooter from buttons on the page while you edit its gains; **Measure kS and kV** finds the feedforward by itself. The drive train stays off. Details: [SHOOTER-TUNING.md](SHOOTER-TUNING.md) | Keep hands and loose wires clear of the wheel |
+| 7 | Pedro tests | Hold, line and curve tests to check the result | As for step 4 |
 
 Run them in this order the first time; later you can rerun any single step. Step 2 tells you if the ports changed. Step 3 must then be run again, because the offsets depend on the ports.
 
@@ -28,8 +29,8 @@ Run them in this order the first time; later you can rerun any single step. Step
 Every value has three layers:
 
 1. **Measured**: saved on the Control Hub in `/sdcard/FIRST/settings/calibration.json`, the moment a step finishes or you edit a value on the page. It survives app restarts and redeploys, and keeps the last 5 measurements of each value.
-2. **Committed**: `TeamCode/.../calibration/RobotCalibration.java`, in git.
-3. **Default**: in `CalibrationKeys.java`. Defaults are safe, not good. Pedro's gains default to zero, so Pedro cannot follow a path or hold a position until step 4 has run; the bay-b bot's Drive test then drives by hand only.
+2. **Committed**: in git. For the drive, odometry and PathMaker values that is `calibration/RobotCalibration.java`; for the shooter it is the block between BEGIN and END in `configuration/ShooterConfig.java`.
+3. **Default**: in `CalibrationKeys.java`. Defaults are safe, not good. Pedro's gains default to zero, and PathMaker's numbers are guesses: run every step before the first autonomous. TeleOp drives by hand and works without calibration, once steps 1 to 3 are done.
 
 **Whichever changed last wins.**
 
@@ -37,16 +38,17 @@ Every value has three layers:
 - But if someone changes a committed value in Java and deploys, that change is newer: at the next start the robot drops the measured value of that one key and uses the Java value. The page then lists what changed in a blue note under **All values**. The file remembers the committed values it saw at the last start, which is how the robot can tell.
 - Values nobody changed in Java keep their measured value across deploys.
 
-So "I edited RobotCalibration.java, why does the robot ignore it?" can't happen any more, and neither can "I deployed and lost my measurements". The rule starts working at the first start after this version is installed: that start only records the Java values.
+So "I edited the Java file, why does the robot ignore it?" can't happen any more, and neither can "I deployed and lost my measurements". The rule starts working at the first start after this version is installed: that start only records the Java values.
 
-The **All values** table shows all three layers for every value. Use **Edit** to type a value in (it counts as measured) and **Revert** to forget the measured value.
+The **All values** table shows all three layers for every value and which file its committed value lives in. Use **Edit** to type a value in (it counts as measured) and **Revert** to forget the measured value.
 
 ## Keeping the values in git
 
-The file on the Control Hub belongs to that one robot. After a calibration session:
+The file on the Control Hub belongs to that one robot. After a calibration session, at the bottom of the page under **Keep the values in git**:
 
-1. At the bottom of the page, open "Java for RobotCalibration.java" and click **Copy**, or click **Export Java** to download it. It holds every measured and committed value with the date it was measured.
-2. Replace `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/calibration/RobotCalibration.java` with it and commit. The next deploy changes nothing on this robot, because the Java values now equal the measured ones.
+1. **Drive, odometry, PathMaker:** open "Java for RobotCalibration.java", click **Copy** and replace the whole file in Android Studio (or download it with **Export Java**).
+2. **Shooter:** open "Java for ShooterConfig.java", click **Copy**, and in `ShooterConfig.java` replace everything from the `BEGIN calibration page values` line to the `END` line.
+3. Commit. The next deploy changes nothing on this robot (the Java values now equal the measured ones), and another robot or a fresh Control Hub gets the same values.
 
 **Download file** saves `calibration.json` itself, as a backup.
 
@@ -57,6 +59,8 @@ The file on the Control Hub belongs to that one robot. After a calibration sessi
 | `calibration/Calibration.java` | The three layers, saving and loading the file, export |
 | `calibration/CalibrationKeys.java` | Every value: id, group, label, unit, default |
 | `calibration/RobotCalibration.java` | Committed values (generated by Export Java) |
+| `configuration/ShooterConfig.java` | Committed shooter values. `Calibration.bind` ties each key to a field, keeps the field equal to the current value and takes the field's Java value as the committed one |
+| `calibration/steps/ShooterTuner.java` | The shooter tuning step: buttons through `runner/Controls`, kS / kV fit |
 | `calibration/CalibrationServer.java` | The web server (port 8090), started with the robot app via `@OnCreateEventLoop` |
 | `calibration/CalibrateOpMode.java` | Runs the step the page asks for, on the OpMode thread |
 | `calibration/runner/*` | The step runner. `Procedure` and `TuningOpMode` have the same calls as Pedro AutoTune's classes, so Pedro's procedures run unchanged |

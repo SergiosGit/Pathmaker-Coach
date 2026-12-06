@@ -18,6 +18,13 @@ import android.provider.Settings;
 @Configurable
 public class RobotConfig {
 
+    /** Names in the Driver Station robot configuration for the mechanisms (the shooter tuning step uses them). */
+    @Configurable
+    public static class Hardware {
+        public static String shooterMotorName = "outtake_motor"; // the flywheel
+        public static String intakeMotorName = "intake_motor";   // optional: Feed on the tuning step
+    }
+
     // Physical parameters
     @Configurable
     public static class Physical {
