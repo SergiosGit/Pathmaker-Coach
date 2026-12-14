@@ -261,7 +261,10 @@ async function act(body) {
 async function poll() {
   try {
     const s = await getJson("/api/state?since=" + buf.seq + "&run=" + buf.run);
-    if (!online) { steps = await getJson("/api/steps"); }
+    // Back online (first load, or the robot app restarted after a deploy): fetch the steps and the
+    // values again. A restarted app counts its value changes from 0 again, so the version alone
+    // can match the old one and the page would keep the old list of values.
+    if (!online) { steps = await getJson("/api/steps"); valuesVersion = -1; }
     online = true;
     if (s.pageVersion && !PAGE_VERSION.startsWith("__") && s.pageVersion !== PAGE_VERSION) { location.reload(); return; }
     state = s;
