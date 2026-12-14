@@ -156,6 +156,7 @@ Feedforward does most of the work. At 4500 RPM it supplies about 0.78 of the pow
 ### Details that make it work on a robot
 
 - **Anti-windup.** During a dip the motor is already at full power. If the integral kept growing, the wheel would overshoot and the next ball would fly long. So it only integrates near the target (`iZoneRpm`), and never while the output is at its limit.
+- **Target ramp.** A higher target is raised at `targetRampRpmPerS` instead of all at once. With a jump, the motor runs at full power until the wheel is almost there, and because the speed reading lags (half the speed window plus a loop) the wheel overshoots and then has to coast back. On the ramp, feedforward does the work and the wheel arrives smoothly. The integral pauses while ramping. Lower targets and shot recovery are not ramped.
 - **Battery compensation.** Power is a fraction of battery voltage, so 0.78 gives a tired battery less push. We scale the output by `12 / batteryVolts`.
 - **Power never goes negative.** To slow down we cut power and let the wheel coast. Pushing backward on a spinning flywheel causes large current spikes.
 - **Why `kD` is 0.** The heavy wheel doesn't need damping. With the Through Bore, the derivative no longer goes wild from coarse steps as it would with the motor encoder, but in simulation it still added power jitter without improving the shots. The term is included so you can try it and see this for yourself.

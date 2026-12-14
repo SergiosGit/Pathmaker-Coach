@@ -146,6 +146,15 @@ With a good kS and kV, a kP between 0.001 and 0.005 works. Stop at the largest k
 make the power line fuzzy. In simulation, more than 0.002 made the power noisier without better
 shots, so there is no need to push it.
 
+**Overshoot on the way up.** If the wheel shoots past a higher target and then slowly coasts back
+down, it arrived at full power and the speed reading noticed too late: the reading is about half
+the `Speed window` plus a loop old. `Target ramp` fixes this: a higher target is raised at this
+many RPM per second instead of all at once (the `ramp rpm` line in the top chart). Feedforward
+follows the ramp and P only corrects the small difference, so the wheel arrives without
+overshoot. Choose about two thirds of how fast the wheel speeds up at full power (read it from the
+measured line after a jump with `Target ramp` = 0). Lower targets and the recovery after a shot
+are not ramped. 0 turns the ramp off. The integral pauses while the target ramps.
+
 The step test also shows how good the feedforward is. Set `kP` and `kI` to 0 for a moment: the
 measured line should still land close to the target. If it's far off, go back to step 3.
 

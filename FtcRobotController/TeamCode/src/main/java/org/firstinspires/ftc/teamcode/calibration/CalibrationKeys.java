@@ -105,6 +105,7 @@ final class CalibrationKeys {
         bind(SHOOTER_CONTROL, "shooter.atSpeedToleranceRpm", "Ready tolerance", "rpm", 100.0, sc, "atSpeedToleranceRpm", "How close to the target counts as ready");
         bind(SHOOTER_CONTROL, "shooter.atSpeedHoldMs", "Ready hold time", "ms", 60.0, sc, "atSpeedHoldMs", "Must stay within the tolerance this long");
         bind(SHOOTER_CONTROL, "shooter.shotDipRpm", "Shot detection dip", "rpm", 150.0, sc, "shotDipRpm", "A sudden drop this big counts as a shot");
+        bind(SHOOTER_CONTROL, "shooter.targetRampRpmPerS", "Target ramp", "rpm/s", 0.0, sc, "targetRampRpmPerS", "How fast a new target is raised. 0 = jump at once. Less overshoot on spin-up");
 
         bind(SHOOTER_SPEEDS, "shooter.presetLowRpm", "Preset low (gamepad 2 X)", "rpm", 4000.0, sc, "presetLowRpm", "Find by test shooting");
         bind(SHOOTER_SPEEDS, "shooter.presetMidRpm", "Preset mid (gamepad 2 Y)", "rpm", 4500.0, sc, "presetMidRpm", "Find by test shooting");

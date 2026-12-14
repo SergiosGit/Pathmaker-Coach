@@ -45,6 +45,7 @@ public class VelocityPidController {
     private double maxOutput = 1.0;
 
     private double integral = 0;
+    private boolean integralPaused = false;
     private double filteredRpmPerSec = 0;
     private double lastMeasuredRpm = 0;
     private boolean hasLastMeasurement = false;
@@ -58,6 +59,14 @@ public class VelocityPidController {
         this.kP = kP;
         this.kI = kI;
         this.kD = kD;
+    }
+
+    /**
+     * Pause the integral, for example while the target is still ramping up. The speed then trails
+     * the ramp by a steady amount, and integrating that would make the wheel overshoot at the end.
+     */
+    public void pauseIntegral(boolean paused) {
+        this.integralPaused = paused;
     }
 
     /**
@@ -113,7 +122,7 @@ public class VelocityPidController {
         // Anti-windup: integrate only near the target, and never when already pushing against a limit.
         boolean pushingIntoLimit = (previousOutput >= maxOutput && error > 0)
                 || (previousOutput <= minOutput && error < 0);
-        if (validDt && Math.abs(error) < iZoneRpm && !pushingIntoLimit) {
+        if (validDt && !integralPaused && Math.abs(error) < iZoneRpm && !pushingIntoLimit) {
             integral += kI * error * dtSeconds;
         }
         integral = clamp(integral, -iMaxPower, iMaxPower);

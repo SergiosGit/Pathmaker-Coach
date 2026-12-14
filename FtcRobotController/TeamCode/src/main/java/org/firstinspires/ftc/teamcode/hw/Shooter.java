@@ -50,6 +50,7 @@ public class  Shooter {
 
     private Mode mode = Mode.OFF;
     private double targetRpm = 0;
+    private double rampedTargetRpm = 0; // what the controller is asked for; rises to targetRpm at targetRampRpmPerS
     private double openLoopPower = 0;
 
     private double measuredRpm = 0;
@@ -145,12 +146,14 @@ public class  Shooter {
     public void stop() {
         mode = Mode.OFF;
         targetRpm = 0;
+        rampedTargetRpm = 0;
     }
 
     /** Send a fixed power with no speed control: for clearing jams and for measuring kV. */
     public void setOpenLoopPower(double newPower) {
         mode = Mode.OPEN_LOOP;
         targetRpm = 0;
+        rampedTargetRpm = 0;
         openLoopPower = newPower;
     }
 
@@ -169,14 +172,17 @@ public class  Shooter {
         switch (mode) {
             case VELOCITY:
                 checkForEncoderFault();
+                updateRamp(dtSeconds);
+                // While ramping, the wheel trails the ramp a little. Integrating that would overshoot.
+                pid.pauseIntegral(rampedTargetRpm < targetRpm);
                 if (fault == null) {
                     pid.setGains(ShooterConfig.kS, ShooterConfig.kV,
                             ShooterConfig.kP, ShooterConfig.kI, ShooterConfig.kD);
-                    power = pid.update(targetRpm, measuredRpm, dtSeconds, batteryVolts);
+                    power = pid.update(rampedTargetRpm, measuredRpm, dtSeconds, batteryVolts);
                 } else {
                     // We cannot trust the speed reading, so PID is off and only the feedforward runs.
                     pid.setGains(ShooterConfig.kS, ShooterConfig.kV, 0, 0, 0);
-                    power = pid.update(targetRpm, targetRpm, dtSeconds, batteryVolts);
+                    power = pid.update(rampedTargetRpm, rampedTargetRpm, dtSeconds, batteryVolts);
                 }
                 break;
             case OPEN_LOOP:
@@ -201,6 +207,26 @@ public class  Shooter {
 
         updateAtSpeed(dtSeconds);
         updateShotDetection(dtSeconds);
+    }
+
+    /**
+     * Raises the target the controller sees at targetRampRpmPerS instead of all at once. A jump
+     * sends full power until the wheel is almost there, and with the delay of the speed reading
+     * (half the speed window plus a loop) it overshoots. On the ramp, feedforward follows the
+     * target and P only corrects the small difference, so the wheel arrives without overshoot.
+     * Only rising targets ramp: a lower target applies at once (the wheel coasts down anyway),
+     * and after a shot the target hasn't changed, so recovery keeps the full P.
+     */
+    private void updateRamp(double dtSeconds) {
+        double rate = ShooterConfig.targetRampRpmPerS;
+        if (rate <= 0 || rampedTargetRpm >= targetRpm) {
+            rampedTargetRpm = targetRpm;
+            return;
+        }
+        // Start from the wheel's own speed (it may still be spinning, e.g. at idle), never below it.
+        rampedTargetRpm = Math.max(rampedTargetRpm, Math.min(measuredRpm, targetRpm));
+        // A long pause in the loop must not let the ramp jump.
+        rampedTargetRpm = Math.min(targetRpm, rampedTargetRpm + rate * Math.min(dtSeconds, 0.1));
     }
 
     /**
@@ -304,6 +330,8 @@ public class  Shooter {
 
     public boolean isOn() { return mode == Mode.VELOCITY; }
     public double getTargetRpm() { return targetRpm; }
+    /** The target the controller works towards right now: below getTargetRpm() while ramping up. */
+    public double getRampedTargetRpm() { return rampedTargetRpm; }
     public double getMeasuredRpm() { return measuredRpm; }
     public double getPower() { return power; }
     public double getBatteryVolts() { return batteryVolts; }
@@ -333,6 +361,7 @@ public class  Shooter {
      */
     public void addTelemetry(Telemetry telemetry) {
         telemetry.addData("shooter_target_rpm", targetRpm);
+        telemetry.addData("shooter_ramped_target_rpm", rampedTargetRpm);
         telemetry.addData("shooter_measured_rpm", measuredRpm);
         telemetry.addData("shooter_error_rpm", targetRpm - measuredRpm);
         telemetry.addData("shooter_power", power);

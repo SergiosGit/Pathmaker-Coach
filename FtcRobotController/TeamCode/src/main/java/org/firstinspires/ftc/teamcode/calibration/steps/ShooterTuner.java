@@ -79,7 +79,7 @@ public class ShooterTuner extends Procedure {
             DcMotorEx motor = hardwareMap.get(DcMotorEx.class, RobotConfig.Hardware.shooterMotorName);
             DcMotorEx intake = hardwareMap.tryGet(DcMotorEx.class, RobotConfig.Hardware.intakeMotorName);
             shooter = new Shooter(hardwareMap, motor);
-            setCharts(new String[]{"target rpm", "measured rpm"},
+            setCharts(new String[]{"target rpm", "ramp rpm", "measured rpm"},
                     new String[]{"power", "feedforward", "P term", "I term"});
             waitForStart();
 
@@ -208,6 +208,7 @@ public class ShooterTuner extends Procedure {
 
         private void publish(Shooter shooter, boolean hasIntake, boolean feeding) {
             telemetry.addData("target rpm", shooter.getTargetRpm());
+            telemetry.addData("ramp rpm", shooter.getRampedTargetRpm());
             telemetry.addData("measured rpm", shooter.getMeasuredRpm());
             telemetry.addData("error rpm", shooter.isOn() ? shooter.getTargetRpm() - shooter.getMeasuredRpm() : 0);
             telemetry.addData("power", shooter.getPower());
@@ -244,7 +245,7 @@ public class ShooterTuner extends Procedure {
                 c.button("saveFit", String.format("Save kS %.4f, kV %.3g", fitResult[0], fitResult[1]), true, true);
             }
             c.keys("shooter.tuningTargetRpm", "shooter.kP", "shooter.kI", "shooter.kD", "shooter.kS", "shooter.kV",
-                    "shooter.tuningStepRpm", "shooter.tuningOpenLoopPower", "shooter.tuningFeedPower");
+                    "shooter.targetRampRpmPerS", "shooter.tuningStepRpm", "shooter.tuningOpenLoopPower", "shooter.tuningFeedPower");
             setControls(c);
         }
 

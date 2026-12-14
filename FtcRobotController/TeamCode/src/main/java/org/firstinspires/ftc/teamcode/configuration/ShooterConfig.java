@@ -35,6 +35,7 @@ public class ShooterConfig {
     public static double atSpeedToleranceRpm = 100.0;  // rpm. How close to the target counts as ready
     public static double atSpeedHoldMs = 60.0;  // ms. Must stay within the tolerance this long
     public static double shotDipRpm = 150.0;  // rpm. A sudden drop this big counts as a shot
+    public static double targetRampRpmPerS = 3000.0;  // rpm/s. How fast a new target is raised. 0 = jump at once. Less overshoot on spin-up
 
     // ---- Shooter speeds
     public static double presetLowRpm = 4000.0;  // rpm. Find by test shooting
